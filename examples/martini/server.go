@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/go-martini/martini"
 	"github.com/thoas/stats"
@@ -27,11 +28,12 @@ func main() {
 	})
 
 	m.Use(func(c martini.Context, w http.ResponseWriter, r *http.Request) {
-		beginning, recorder := middleware.Begin(w)
+		beginning := time.Now()
 
 		c.Next()
 
-		middleware.End(beginning, stats.WithRecorder(recorder))
+		writer := w.(martini.ResponseWriter)
+		middleware.End(beginning, stats.WithStatusCode(writer.Status()), stats.WithSize(writer.Size()))
 	})
 	m.Run()
 }

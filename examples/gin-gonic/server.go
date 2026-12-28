@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/thoas/stats"
@@ -13,13 +14,15 @@ var Stats = stats.New()
 func main() {
 	r := gin.New()
 
-	r.Use(func() gin.HandlerFunc {
-		return func(c *gin.Context) {
-			beginning, recorder := Stats.Begin(c.Writer)
-			c.Next()
-			Stats.End(beginning, stats.WithRecorder(recorder))
+	r.Use(func(c *gin.Context) {
+		beginning := time.Now()
+		c.Next()
+		size := 0
+		if c.Writer.Written() {
+			size = c.Writer.Size()
 		}
-	}())
+		Stats.End(beginning, stats.WithStatusCode(c.Writer.Status()), stats.WithSize(size))
+	})
 
 	r.GET("/stats", func(c *gin.Context) {
 		c.JSON(http.StatusOK, Stats.Data())
